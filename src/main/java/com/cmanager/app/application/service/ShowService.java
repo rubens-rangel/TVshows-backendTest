@@ -6,6 +6,8 @@ import com.cmanager.app.application.repository.ShowRepository;
 import com.cmanager.app.integration.client.RequestService;
 import com.cmanager.app.integration.dto.ShowsRequestDTO;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +44,11 @@ public class ShowService {
 
         episodeService.insertNewEpisodes(show, tvShow._embedded().episodes());
         return ShowDTO.convertEntity(show);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Show> findByNameContainingIgnoreCase(String name, Pageable pageable) {
+        return showRepository.findByNameContainingIgnoreCase(name, pageable);
     }
 
     private Show mapToEntity(ShowsRequestDTO dto) {

@@ -1,5 +1,6 @@
 package com.cmanager.app.application.service;
 
+import com.cmanager.app.application.data.EpisodeSeasonAverageDTO;
 import com.cmanager.app.application.domain.Episode;
 import com.cmanager.app.application.domain.Show;
 import com.cmanager.app.application.repository.EpisodeRepository;
@@ -7,9 +8,16 @@ import com.cmanager.app.integration.dto.EpisodeRequestDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.EntityNotFoundException;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.math.RoundingMode;
 
 @Service
 public class EpisodeService {
@@ -32,7 +40,6 @@ public class EpisodeService {
             }
 
             if (episodeRepository.existsByIdIntegration(dto.id())) {
-                // evita duplicidade conforme exigido
                 continue;
             }
 
@@ -53,6 +60,45 @@ public class EpisodeService {
 
             episodeRepository.save(entity);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<EpisodeSeasonAverageDTO> averageRatingBySeason() {
+        final List<Episode> episodes = episodeRepository.findAll();
+        if (episodes == null || episodes.isEmpty()) {
+            throw new EntityNotFoundException("Episodes not found");
+        }
+
+        final Map<Integer, List<Episode>> episodesBySeason = episodes.stream()
+                .filter(Objects::nonNull)
+                .filter(e -> e.getSeason() != null)
+                .collect(Collectors.groupingBy(Episode::getSeason));
+
+        if (episodesBySeason.isEmpty()) {
+            throw new EntityNotFoundException("Episodes not found");
+        }
+
+        return episodesBySeason.keySet().stream()
+                .sorted()
+                .map(season -> {
+                    final List<Episode> group = episodesBySeason.get(season);
+                    BigDecimal sum = BigDecimal.ZERO;
+                    int ratingCount = 0;
+
+                    for (Episode e : group) {
+                        if (e.getRating() != null) {
+                            sum = sum.add(e.getRating());
+                            ratingCount++;
+                        }
+                    }
+
+                    final BigDecimal average = ratingCount == 0
+                            ? BigDecimal.ZERO.setScale(2)
+                            : sum.divide(BigDecimal.valueOf(ratingCount), 2, RoundingMode.HALF_UP);
+
+                    return new EpisodeSeasonAverageDTO(season, average);
+                })
+                .toList();
     }
 }
 
