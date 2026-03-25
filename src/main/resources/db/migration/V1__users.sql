@@ -22,12 +22,22 @@ CREATE TRIGGER trg_users_updated_at
 BEFORE UPDATE ON users
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- seed admin user (password: admin)
+-- Admin (password: admin)
 INSERT INTO users (id,username, password, role, enabled)
 VALUES (
   '08b5a3a9-8874-4fd7-b79a-45c877a65f6e',
   'admin',
-  '$2a$10$JXZFFAfBRw38kKLQ13Hm0eSn1MzYSpixE8Ble9paV4tHOFgbPQKhW',
+  '$2b$10$QNaKUnrKe7urU6gD4cmNc.7KRwX/M9JdQr0h2nqGTWA8ydwjbIruu',
   'ADMIN',
   TRUE
 ) ON CONFLICT DO NOTHING;
+
+-- Usuário comum (senha: postman123)
+INSERT INTO users (id, username, password, role, enabled)
+VALUES (
+  '6f0c5a2b-1d4e-4a9c-9f88-9b7c6d5e4a3f',
+  'postman_user',
+  '$2a$10$0TrtICcA2qd5i0YcoSvmsePmEoElja2zeTxO8Xf3bdA1XkOQ98Z/W',
+  'USER',
+  TRUE
+) ON CONFLICT (username) DO NOTHING;

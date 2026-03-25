@@ -42,7 +42,11 @@ public class ShowController {
 
     @Operation(
             summary = "Sincroniza um show",
-            description = "Consome a API do TVMaze e persiste Show + Episodes. Somente ADMIN pode executar."
+            description = "Consome a API do TVMaze e persiste Show + Episodes. Somente ADMIN pode executar.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Show sincronizado"),
+                    @ApiResponse(responseCode = "403", description = "Usuário sem perfil ADMIN")
+            }
     )
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/show")

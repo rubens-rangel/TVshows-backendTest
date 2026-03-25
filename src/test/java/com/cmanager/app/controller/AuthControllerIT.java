@@ -44,10 +44,6 @@ class AuthControllerIT extends AbstractPostgresContainerIT {
 
     @TestConfiguration
     static class TestUsersConfig {
-        /**
-         * Define um UserDetailsService em memória para os testes.
-         * O AuthenticationManager (de SecurityConfig) vai usar esse bean.
-         */
         @Bean
         UserDetailsService userDetailsService(PasswordEncoder encoder) {
             var admin = User.withUsername("alice")

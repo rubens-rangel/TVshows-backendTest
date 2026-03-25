@@ -28,3 +28,4 @@ logging:
   level:
     org.springframework.security: INFO
     org.hibernate.SQL: INFO
+    org.flywaydb: INFO

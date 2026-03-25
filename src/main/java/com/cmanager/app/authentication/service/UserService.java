@@ -10,6 +10,8 @@ import jakarta.persistence.EntityNotFoundException;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,6 +78,22 @@ public class UserService {
 
     public User findById(String id) {
         return userRepository.findById(id).orElseThrow(EntityNotFoundException::new);
+    }
+
+    @Transactional(readOnly = true)
+    public User getByIdForCaller(String id, Authentication authentication) {
+        final User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+        if (authentication.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) {
+            return user;
+        }
+        if (authentication.getAuthorities().stream().anyMatch(a -> "ROLE_USER".equals(a.getAuthority()))) {
+            if (!user.getUsername().equals(authentication.getName())) {
+                throw new AccessDeniedException("Access denied");
+            }
+            return user;
+        }
+        throw new AccessDeniedException("Access denied");
     }
 
     public Page<User> findByUsernameContainingIgnoreCase(String name, Pageable pageable) {

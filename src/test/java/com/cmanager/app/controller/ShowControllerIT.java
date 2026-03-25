@@ -51,6 +51,16 @@ class ShowControllerIT extends AbstractPostgresContainerIT {
     RequestService requestService;
 
     @Test
+    @DisplayName("POST /api/show (USER) retorna 403")
+    @WithMockUser(roles = "USER")
+    void post_sync_user_forbidden() throws Exception {
+        mockMvc.perform(post("/api/show")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new com.cmanager.app.application.data.ShowCreateRequest("any"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("POST /api/show (ADMIN) cria e ignora duplicados")
     @WithMockUser(roles = "ADMIN")
     void post_sync_admin_inserts_onlyNewEpisodes() throws Exception {

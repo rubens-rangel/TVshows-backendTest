@@ -17,6 +17,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -45,6 +47,7 @@ class UserControllerIT extends AbstractPostgresContainerIT {
 
     String existingId;
     String seededUsername;
+    String albertoId;
 
     @BeforeEach
     void seed() {
@@ -58,18 +61,18 @@ class UserControllerIT extends AbstractPostgresContainerIT {
         existingId = userRepository.save(u).getId();
 
         // dados extra para paginação
-        save("alberto");
+        albertoId = save("alberto");
         save("alex");
         save("bob");
     }
 
-    private void save(String username) {
+    private String save(String username) {
         var u = new User();
         u.setUsername(username);
         u.setPassword(passwordEncoder.encode("x"));
         u.setRole(Role.USER);
         u.setEnabled(true);
-        userRepository.save(u);
+        return userRepository.save(u).getId();
     }
 
     @Test
@@ -96,6 +99,15 @@ class UserControllerIT extends AbstractPostgresContainerIT {
 
 
     @Test
+    @DisplayName("GET /api/users/{id} - ADMIN: 200 para qualquer id")
+    @WithMockUser(roles = "ADMIN")
+    void get_admin_any_user() throws Exception {
+        mockMvc.perform(get("/api/users/{id}", albertoId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("alberto"));
+    }
+
+    @Test
     @DisplayName("GET /api/users - USER: 403")
     @WithMockUser(roles = "USER")
     void list_user_forbidden() throws Exception {
@@ -104,23 +116,49 @@ class UserControllerIT extends AbstractPostgresContainerIT {
     }
 
     @Test
-    @DisplayName("GET /api/users/{id} - USER/ADMIN permitido, retorna 200 e DTO")
-    @WithMockUser(roles = "USER")
+    @DisplayName("GET /api/users/{id} - USER: 200 ao consultar o próprio usuário")
+    @WithMockUser(username = "alberto", roles = "USER")
     void get_ok() throws Exception {
-        mockMvc.perform(get("/api/users/{id}", existingId))
+        mockMvc.perform(get("/api/users/{id}", albertoId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(existingId))
-                .andExpect(jsonPath("$.username").value(seededUsername))
-                .andExpect(jsonPath("$.role").value("ADMIN"))
+                .andExpect(jsonPath("$.id").value(albertoId))
+                .andExpect(jsonPath("$.username").value("alberto"))
+                .andExpect(jsonPath("$.role").value("USER"))
                 .andExpect(jsonPath("$.enabled").value(true));
     }
 
     @Test
+    @DisplayName("GET /api/users/{id} - USER: 403 ao consultar outro usuário")
+    @WithMockUser(username = "alberto", roles = "USER")
+    void get_as_user_forbidden_other_user() throws Exception {
+        mockMvc.perform(get("/api/users/{id}", existingId))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("GET /api/users/{id} (USER) deve retornar 404 quando não existe")
-    @WithMockUser(roles = "USER")
+    @WithMockUser(username = "alberto", roles = "USER")
     void get_as_user_notfound() throws Exception {
-        mockMvc.perform(get("/api/users/{id}", 9999999L))
+        mockMvc.perform(get("/api/users/{id}", UUID.randomUUID().toString()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("POST /api/users - USER: 403")
+    @WithMockUser(roles = "USER")
+    void create_as_user_forbidden() throws Exception {
+        var payload = """
+                {
+                  "username": "notallowed",
+                  "password": "pwd123456",
+                  "role": "USER",
+                  "enabled": true
+                }
+                """;
+        mockMvc.perform(post("/api/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isForbidden());
     }
 
     @Test

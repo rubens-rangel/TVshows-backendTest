@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -69,26 +70,28 @@ public class UserController {
 
     @Operation(
             summary = "get",
-            description = "Consulta um usuário pelo id",
+            description = "Consulta um usuário pelo id. ADMIN: qualquer id. USER: somente o próprio registro.",
             responses = {
-                    @ApiResponse(responseCode = "200", description = "Consulta realizada com sucesso")
+                    @ApiResponse(responseCode = "200", description = "Consulta realizada com sucesso"),
+                    @ApiResponse(responseCode = "403", description = "Sem permissão para este usuário")
             }
     )
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','USER')")
-    public ResponseEntity<UserDTO> get(@PathVariable String id) {
-        final UserDTO dto = UserDTO.convertEntity(userService.findById(id));
+    public ResponseEntity<UserDTO> get(@PathVariable String id, Authentication authentication) {
+        final UserDTO dto = UserDTO.convertEntity(userService.getByIdForCaller(id, authentication));
         return ResponseEntity.ok(dto);
     }
 
     @Operation(
             summary = "create",
-            description = "Registra um usuário",
+            description = "Registra um usuário (somente ADMIN).",
             responses = {
-                    @ApiResponse(responseCode = "200", description = "Usuário cadastrado com sucesso")
+                    @ApiResponse(responseCode = "201", description = "Usuário cadastrado com sucesso"),
+                    @ApiResponse(responseCode = "403", description = "Apenas ADMIN")
             }
     )
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserDTO> create(@RequestBody @Valid UserCreateRequest req) {
         final UserDTO dto = UserDTO.convertEntity(userService.create(req));
         return ResponseEntity.created(URI.create("/api/users/" + dto.id())).body(dto);
