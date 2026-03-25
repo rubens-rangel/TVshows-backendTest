@@ -83,6 +83,36 @@
         "url": "{{baseUrl}}/api/shows?page=0&size=10",
         "description": "Usa `adminToken`. Troque na aba Authorization para `userToken` se quiser testar como USER."
       }
+    },
+    {
+      "name": "Exemplo — Criar/Sync show (POST)",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+        },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Breaking Bad\"\n}"
+        },
+        "url": "{{baseUrl}}/api/show",
+        "description": "Somente ADMIN (`/api/show`)."
+      }
+    },
+    {
+      "name": "Exemplo — Average rating por season (GET)",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+        },
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/episodes/average",
+        "description": "ADMIN ou USER. Troque para `userToken` na aba Authorization se quiser testar como USER."
+      }
     }
   ]
 }
